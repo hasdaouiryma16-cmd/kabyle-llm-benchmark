@@ -1,0 +1,57 @@
+name: Site public (GitHub Pages)
+
+# Déploiement continu : chaque push sur main dont la CI réussit publie le site.
+# Si la CI échoue, rien n'est déployé.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Exactement le commit validé par la CI
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      # Le build copie data/results/public/ (exporté par le labo) : aucune donnée inventée
+      - run: npm run build
+        env:
+          # Le site principal est sur Vercel (racine du domaine) ; GitHub Pages le sert sous un sous-chemin
+          SITE_URL: https://hasdaouiryma16-cmd.github.io
+          BASE_PATH: /kabyle-llm-benchmark/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

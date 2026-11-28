@@ -1,0 +1,45 @@
+[project]
+name = "kabyle-lab"
+version = "0.1.0"
+description = "Labo local du Kabyle LLM Benchmark (API FastAPI)"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  "sqlmodel>=0.0.22",
+  "pydantic-settings>=2.6",
+  "python-multipart>=0.0.18",
+  "httpx>=0.28",
+  "sacrebleu>=2.4",
+  "pyyaml>=6.0",
+  "numpy>=2.0",
+  "matplotlib>=3.9",
+  "alembic>=1.14",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "ruff>=0.8",
+]
+
+[tool.uv]
+# Application, pas une bibliothèque : pas de paquet à construire
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = [".", ".."]  # ".." : dossier pipelines/ à la racine du dépôt
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.ruff.lint.isort]
+# Même classement des imports dans le conteneur et en CI
+known-first-party = ["app", "pipelines", "scripts"]
